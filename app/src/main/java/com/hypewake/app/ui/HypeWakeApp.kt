@@ -1,0 +1,216 @@
+package com.hypewake.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.hypewake.app.ui.theme.HypeWakeColors
+
+@Composable
+fun HypeWakeApp() {
+    var selectedDestination by rememberSaveable { mutableStateOf(AppDestination.HOME) }
+
+    Scaffold(
+        containerColor = HypeWakeColors.Background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            NavigationBar(
+                containerColor = HypeWakeColors.Surface,
+                contentColor = HypeWakeColors.TextMuted,
+                modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars),
+            ) {
+                AppDestination.entries.forEach { destination ->
+                    NavigationBarItem(
+                        selected = selectedDestination == destination,
+                        onClick = { selectedDestination = destination },
+                        icon = {
+                            Text(
+                                text = destination.icon,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        },
+                        label = { Text(destination.label, fontSize = 10.sp) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = HypeWakeColors.PurpleBright,
+                            selectedTextColor = HypeWakeColors.PurpleBright,
+                            unselectedIconColor = HypeWakeColors.TextMuted,
+                            unselectedTextColor = HypeWakeColors.TextMuted,
+                            indicatorColor = HypeWakeColors.Purple.copy(alpha = 0.15f),
+                        ),
+                    )
+                }
+            }
+        },
+    ) { contentPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 640.dp)
+                    .padding(horizontal = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                item { Spacer(Modifier.height(12.dp)) }
+                item { BrandHeader() }
+                item {
+                    if (selectedDestination == AppDestination.HOME) {
+                        HomeContent(onAlarmsClick = { selectedDestination = AppDestination.ALARMS })
+                    } else {
+                        PlaceholderContent(selectedDestination)
+                    }
+                }
+                item { Spacer(Modifier.height(8.dp)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrandHeader() {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column {
+            Text(
+                text = "HYPEWAKE",
+                style = MaterialTheme.typography.labelLarge,
+                color = HypeWakeColors.PurpleBright,
+                letterSpacing = 3.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = "Wake Up. Get HYPED. Make It Count.",
+                style = MaterialTheme.typography.labelSmall,
+                color = HypeWakeColors.TextMuted,
+            )
+        }
+        Surface(shape = CircleShape, color = HypeWakeColors.SurfaceRaised) {
+            Text("HW", Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = HypeWakeColors.Orange, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun HomeContent(onAlarmsClick: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column {
+            Text("YOUR MORNING,", color = HypeWakeColors.TextMuted, letterSpacing = 2.sp, fontSize = 12.sp)
+            Text("ON YOUR TERMS.", color = HypeWakeColors.Text, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 36.sp)
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            color = HypeWakeColors.Surface,
+        ) {
+            Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("NEXT ALARM", color = HypeWakeColors.TextMuted, letterSpacing = 2.sp, fontSize = 11.sp)
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("--:--", color = HypeWakeColors.Text, fontSize = 54.sp, fontWeight = FontWeight.Light, lineHeight = 58.sp)
+                    Text("No alarms set", color = HypeWakeColors.TextMuted, modifier = Modifier.padding(bottom = 9.dp))
+                }
+                Button(
+                    onClick = onAlarmsClick,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = HypeWakeColors.Purple),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Set your first alarm", color = HypeWakeColors.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 5.dp))
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            color = HypeWakeColors.Surface,
+        ) {
+            Row(
+                modifier = Modifier.padding(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(shape = CircleShape, color = HypeWakeColors.Orange.copy(alpha = 0.14f), modifier = Modifier.size(48.dp)) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text("✦", color = HypeWakeColors.Orange, fontSize = 22.sp)
+                    }
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("A fresh start begins here", color = HypeWakeColors.Text, fontWeight = FontWeight.SemiBold)
+                    Text("Your goals, streaks and wins will live here.", color = HypeWakeColors.TextMuted, fontSize = 13.sp, lineHeight = 18.sp)
+                }
+            }
+        }
+
+        Text(
+            text = "Your mornings stay on this device.",
+            color = HypeWakeColors.TextMuted,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun PlaceholderContent(destination: AppDestination) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 34.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Surface(shape = CircleShape, color = HypeWakeColors.Purple.copy(alpha = 0.14f), modifier = Modifier.size(64.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(destination.icon, color = HypeWakeColors.PurpleBright, fontSize = 28.sp)
+            }
+        }
+        Text(destination.label, color = HypeWakeColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(
+            text = "Coming in a future HypeWake phase",
+            color = HypeWakeColors.TextMuted,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
