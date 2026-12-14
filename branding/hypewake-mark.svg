@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <filter id="purple-glow" x="70" y="55" width="372" height="402" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="14" />
+    </filter>
+    <filter id="orange-glow" x="155" y="45" width="270" height="420" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="9" />
+    </filter>
+  </defs>
+  <path d="M125 105h97v107h68V105h97v302h-97V300h-68v107h-97z"
+        fill="#8B37FF" opacity=".45" filter="url(#purple-glow)" />
+  <path d="M125 105h97v107h68V105h97v302h-97V300h-68v107h-97z"
+        fill="#994BFF" stroke="#C17AFF" stroke-width="3" />
+  <path d="M260 93h93l-44 118h60L222 416l35-130h-55z"
+        fill="#FF6F1B" opacity=".5" filter="url(#orange-glow)" />
+  <path d="M260 93h93l-44 118h60L222 416l35-130h-55z"
+        fill="#FF861E" stroke="#FFD067" stroke-width="3" stroke-linejoin="round" />
+</svg>

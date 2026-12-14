@@ -1,6 +1,6 @@
 package com.hypewake.app.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,15 +34,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hypewake.app.R
+import com.hypewake.app.alarm.AlarmRepository
+import com.hypewake.app.alarm.AlarmEntity
 import com.hypewake.app.ui.theme.HypeWakeColors
 
 @Composable
-fun HypeWakeApp() {
+fun HypeWakeApp(alarmRepository: AlarmRepository) {
     var selectedDestination by rememberSaveable { mutableStateOf(AppDestination.HOME) }
+    val alarms by alarmRepository.alarms.collectAsState(initial = emptyList())
+    val nextAlarm = alarms.filter { it.enabled }
+        .minByOrNull { it.nextTriggerAtMillis ?: Long.MAX_VALUE }
 
     Scaffold(
         containerColor = HypeWakeColors.Background,
@@ -94,9 +102,13 @@ fun HypeWakeApp() {
                 item { BrandHeader() }
                 item {
                     if (selectedDestination == AppDestination.HOME) {
-                        HomeContent(onAlarmsClick = { selectedDestination = AppDestination.ALARMS })
+                        HomeContent(nextAlarm = nextAlarm, onAlarmsClick = { selectedDestination = AppDestination.ALARMS })
                     } else {
-                        PlaceholderContent(selectedDestination)
+                        if (selectedDestination == AppDestination.ALARMS) {
+                            AlarmListScreen(alarmRepository)
+                        } else {
+                            PlaceholderContent(selectedDestination)
+                        }
                     }
                 }
                 item { Spacer(Modifier.height(8.dp)) }
@@ -109,10 +121,15 @@ fun HypeWakeApp() {
 private fun BrandHeader() {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
+        Image(
+            painter = painterResource(R.drawable.ic_hypewake_mark),
+            contentDescription = "HypeWake logo",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.size(56.dp),
+        )
+        Column(Modifier.padding(start = 10.dp)) {
             Text(
                 text = "HYPEWAKE",
                 style = MaterialTheme.typography.labelLarge,
@@ -126,14 +143,11 @@ private fun BrandHeader() {
                 color = HypeWakeColors.TextMuted,
             )
         }
-        Surface(shape = CircleShape, color = HypeWakeColors.SurfaceRaised) {
-            Text("HW", Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = HypeWakeColors.Orange, fontWeight = FontWeight.Bold)
-        }
     }
 }
 
 @Composable
-private fun HomeContent(onAlarmsClick: () -> Unit) {
+private fun HomeContent(nextAlarm: AlarmEntity?, onAlarmsClick: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Column {
             Text("YOUR MORNING,", color = HypeWakeColors.TextMuted, letterSpacing = 2.sp, fontSize = 12.sp)
@@ -148,8 +162,18 @@ private fun HomeContent(onAlarmsClick: () -> Unit) {
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("NEXT ALARM", color = HypeWakeColors.TextMuted, letterSpacing = 2.sp, fontSize = 11.sp)
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("--:--", color = HypeWakeColors.Text, fontSize = 54.sp, fontWeight = FontWeight.Light, lineHeight = 58.sp)
-                    Text("No alarms set", color = HypeWakeColors.TextMuted, modifier = Modifier.padding(bottom = 9.dp))
+                    Text(
+                        nextAlarm?.let { "%02d:%02d".format(it.hour, it.minute) } ?: "--:--",
+                        color = HypeWakeColors.Text,
+                        fontSize = 54.sp,
+                        fontWeight = FontWeight.Light,
+                        lineHeight = 58.sp,
+                    )
+                    Text(
+                        nextAlarm?.label ?: "No alarms set",
+                        color = HypeWakeColors.TextMuted,
+                        modifier = Modifier.padding(bottom = 9.dp),
+                    )
                 }
                 Button(
                     onClick = onAlarmsClick,
@@ -157,7 +181,7 @@ private fun HomeContent(onAlarmsClick: () -> Unit) {
                     colors = ButtonDefaults.buttonColors(containerColor = HypeWakeColors.Purple),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Set your first alarm", color = HypeWakeColors.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 5.dp))
+                    Text(if (nextAlarm == null) "Set your first alarm" else "Manage alarms", color = HypeWakeColors.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 5.dp))
                 }
             }
         }

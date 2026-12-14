@@ -1,10 +1,12 @@
 <resources>
-    <style name="Theme.HypeWake" parent="android:style/Theme.Material.NoActionBar">
+    <style name="Theme.HypeWake.Base" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#A855F7</item>
         <item name="android:statusBarColor">#08080C</item>
         <item name="android:navigationBarColor">#08080C</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">@drawable/splash_screen_background</item>
     </style>
+    <style name="Theme.HypeWake" parent="@style/Theme.HypeWake.Base" />
 </resources>

@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/hypewake_icon_background" />
+    <item android:drawable="@drawable/ic_hypewake_mark" />
+</layer-list>
