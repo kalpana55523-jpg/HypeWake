@@ -15,6 +15,7 @@ import com.hypewake.app.R
 object AlarmNotifications {
     const val ACTIVE_CHANNEL = "active_alarm_silent_v2"
     private const val FALLBACK_CHANNEL = "alarm_fallback_v1"
+    private const val FALLBACK_SILENT_CHANNEL = "alarm_fallback_silent_v1"
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
@@ -33,7 +34,12 @@ object AlarmNotifications {
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), alarmAttributes)
         }
-        manager.createNotificationChannels(listOf(active, fallback))
+        val silentFallback = NotificationChannel(FALLBACK_SILENT_CHANNEL, "Silent alarm fallback alerts", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Silent controls when alarm sound is disabled"
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            setSound(null, null)
+        }
+        manager.createNotificationChannels(listOf(active, fallback, silentFallback))
     }
 
     fun canUseFullScreenIntent(context: Context): Boolean =
@@ -52,7 +58,8 @@ object AlarmNotifications {
             context, session.id.hashCode(), activity,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val builder = NotificationCompat.Builder(context, FALLBACK_CHANNEL)
+        val channel = if (AlarmPreferences.soundEnabled(context)) FALLBACK_CHANNEL else FALLBACK_SILENT_CHANNEL
+        val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_hypewake_monochrome)
             .setContentTitle("HypeWake alarm")
             .setContentText(session.label.ifBlank { "Your alarm is ringing" })

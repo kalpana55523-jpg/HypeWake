@@ -80,7 +80,7 @@ class AlarmActionReceiver : BroadcastReceiver() {
                 AlarmOperations.lock.withLock {
                     when (intent.action) {
                         AlarmScheduler.ACTION_DISMISS -> {
-                            if (dao.dismissSession(sessionId) == 1) {
+                            if (dao.dismissSessionByUser(sessionId, System.currentTimeMillis()) == 1) {
                                 AlarmScheduler.cancelOccurrenceRecovery(appContext, sessionId)
                                 AlarmScheduler.cancelSnooze(appContext, sessionId)
                                 AlarmNotifications.cancelFallback(appContext, sessionId)
@@ -91,7 +91,7 @@ class AlarmActionReceiver : BroadcastReceiver() {
                             }
                         }
                         AlarmScheduler.ACTION_SNOOZE -> {
-                            val at = System.currentTimeMillis() + 10 * 60 * 1000L
+                            val at = System.currentTimeMillis() + AlarmPreferences.snoozeMinutes(appContext) * 60_000L
                             if (dao.markSnoozed(sessionId, at) != 1) return@withLock
                             AlarmScheduler.cancelOccurrenceRecovery(appContext, sessionId)
                             val session = dao.getSession(sessionId) ?: return@withLock

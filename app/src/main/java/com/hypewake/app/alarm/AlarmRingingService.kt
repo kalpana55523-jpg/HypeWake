@@ -74,7 +74,7 @@ class AlarmRingingService : Service() {
 
         AlarmNotifications.cancelFallback(this, sessionId)
 
-        if (ringtone == null) {
+        if (ringtone == null && legacyPlayer == null && AlarmPreferences.soundEnabled(this)) {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
                 ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             if (uri != null && android.os.Build.VERSION.SDK_INT < 28) {

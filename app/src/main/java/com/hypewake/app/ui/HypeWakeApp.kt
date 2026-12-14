@@ -45,12 +45,21 @@ import com.hypewake.app.R
 import com.hypewake.app.alarm.AlarmRepository
 import com.hypewake.app.alarm.AlarmEntity
 import com.hypewake.app.ui.theme.HypeWakeColors
+import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun HypeWakeApp(alarmRepository: AlarmRepository) {
     var selectedDestination by rememberSaveable { mutableStateOf(AppDestination.HOME) }
     val alarms by alarmRepository.alarms.collectAsState(initial = emptyList())
-    val nextAlarm = alarms.filter { it.enabled }
+    val goals by alarmRepository.goals.collectAsState(initial = emptyList())
+    val checkIns by alarmRepository.checkIns.collectAsState(initial = emptyList())
+    val history by alarmRepository.dismissedHistory.collectAsState(initial = emptyList())
+    val today = LocalDate.now().toString()
+    val activeGoalIds = goals.map { it.id }.toSet()
+    val nextAlarm = alarms.filter { it.enabled && it.nextTriggerAtMillis != null }
         .minByOrNull { it.nextTriggerAtMillis ?: Long.MAX_VALUE }
 
     Scaffold(
@@ -103,12 +112,23 @@ fun HypeWakeApp(alarmRepository: AlarmRepository) {
                 item { BrandHeader() }
                 item {
                     if (selectedDestination == AppDestination.HOME) {
-                        HomeContent(nextAlarm = nextAlarm, onAlarmsClick = { selectedDestination = AppDestination.ALARMS })
+                        HomeContent(
+                            nextAlarm = nextAlarm,
+                            enabledAlarmCount = alarms.count { it.enabled },
+                            goalCount = goals.size,
+                            completedGoalsToday = checkIns.count { it.dateKey == today && it.goalId in activeGoalIds },
+                            onAlarmsClick = { selectedDestination = AppDestination.ALARMS },
+                            onGoalsClick = { selectedDestination = AppDestination.HYPE_ZONE },
+                        )
                     } else {
-                        if (selectedDestination == AppDestination.ALARMS) {
-                            AlarmListScreen(alarmRepository)
-                        } else {
-                            PlaceholderContent(selectedDestination)
+                        when (selectedDestination) {
+                            AppDestination.ALARMS -> AlarmListScreen(alarmRepository)
+                            AppDestination.HYPE_ZONE -> GoalsScreen(alarmRepository)
+                            AppDestination.PROGRESS -> ProgressScreen(history, checkIns)
+                            AppDestination.PROFILE -> ProfileScreen(
+                                onManageAlarms = { selectedDestination = AppDestination.ALARMS },
+                            )
+                            AppDestination.HOME -> Unit
                         }
                     }
                 }
@@ -148,7 +168,14 @@ private fun BrandHeader() {
 }
 
 @Composable
-private fun HomeContent(nextAlarm: AlarmEntity?, onAlarmsClick: () -> Unit) {
+private fun HomeContent(
+    nextAlarm: AlarmEntity?,
+    enabledAlarmCount: Int,
+    goalCount: Int,
+    completedGoalsToday: Int,
+    onAlarmsClick: () -> Unit,
+    onGoalsClick: () -> Unit,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Column {
             Text("YOUR MORNING,", color = HypeWakeColors.TextMuted, letterSpacing = 2.sp, fontSize = 12.sp)
@@ -164,9 +191,9 @@ private fun HomeContent(nextAlarm: AlarmEntity?, onAlarmsClick: () -> Unit) {
                 Text("NEXT ALARM", color = HypeWakeColors.TextMuted, letterSpacing = 2.sp, fontSize = 11.sp)
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        nextAlarm?.let { "%02d:%02d".format(it.hour, it.minute) } ?: "--:--",
+                        nextAlarm?.let { formatAlarmTime(it.hour, it.minute) } ?: "--:--",
                         color = HypeWakeColors.Text,
-                        fontSize = 54.sp,
+                        fontSize = 42.sp,
                         fontWeight = FontWeight.Light,
                         lineHeight = 58.sp,
                     )
@@ -174,6 +201,13 @@ private fun HomeContent(nextAlarm: AlarmEntity?, onAlarmsClick: () -> Unit) {
                         nextAlarm?.label ?: "No alarms set",
                         color = HypeWakeColors.TextMuted,
                         modifier = Modifier.padding(bottom = 9.dp),
+                    )
+                }
+                nextAlarm?.nextTriggerAtMillis?.let {
+                    Text(
+                        Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("EEEE, d MMM")),
+                        color = HypeWakeColors.TextMuted,
+                        fontSize = 13.sp,
                     )
                 }
                 Button(
@@ -184,6 +218,7 @@ private fun HomeContent(nextAlarm: AlarmEntity?, onAlarmsClick: () -> Unit) {
                 ) {
                     Text(if (nextAlarm == null) "Set your first alarm" else "Manage alarms", color = HypeWakeColors.Text, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 5.dp))
                 }
+                Text("$enabledAlarmCount enabled", color = HypeWakeColors.TextMuted, fontSize = 12.sp)
             }
         }
 
@@ -203,8 +238,11 @@ private fun HomeContent(nextAlarm: AlarmEntity?, onAlarmsClick: () -> Unit) {
                     }
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("A fresh start begins here", color = HypeWakeColors.Text, fontWeight = FontWeight.SemiBold)
-                    Text("Your goals, streaks and wins will live here.", color = HypeWakeColors.TextMuted, fontSize = 13.sp, lineHeight = 18.sp)
+                    Text("Today's goals", color = HypeWakeColors.Text, fontWeight = FontWeight.SemiBold)
+                    Text("$completedGoalsToday of $goalCount completed", color = HypeWakeColors.TextMuted, fontSize = 13.sp)
+                    Button(onClick = onGoalsClick, colors = ButtonDefaults.buttonColors(containerColor = HypeWakeColors.Purple)) {
+                        Text("Track goals", color = HypeWakeColors.Text)
+                    }
                 }
             }
         }
@@ -215,27 +253,6 @@ private fun HomeContent(nextAlarm: AlarmEntity?, onAlarmsClick: () -> Unit) {
             fontSize = 12.sp,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-        )
-    }
-}
-
-@Composable
-private fun PlaceholderContent(destination: AppDestination) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(top = 34.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Surface(shape = CircleShape, color = HypeWakeColors.Purple.copy(alpha = 0.14f), modifier = Modifier.size(64.dp)) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(destination.icon, color = HypeWakeColors.PurpleBright, fontSize = 28.sp)
-            }
-        }
-        Text(destination.label, color = HypeWakeColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(
-            text = "Coming in a future HypeWake phase",
-            color = HypeWakeColors.TextMuted,
-            textAlign = TextAlign.Center,
         )
     }
 }

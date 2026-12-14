@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AlarmMigrationTest {
-    @Test fun versionOneAlarmAndSessionDataSurviveMigrationToVersionTwo() = runBlocking {
+    @Test fun versionOneAlarmAndSessionDataSurviveMigrationToVersionThree() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "migration-test.db"
         context.deleteDatabase(name)
@@ -27,10 +27,23 @@ class AlarmMigrationTest {
             .addMigrations(*HypeWakeDatabase.MIGRATIONS)
             .build()
         try {
-            assertEquals("Keep me", upgraded.alarmDao().getAlarm("keep")?.label)
+            val alarm = upgraded.alarmDao().getAlarm("keep")
+            assertEquals(7, alarm?.hour)
+            assertEquals(15, alarm?.minute)
+            assertEquals("Keep me", alarm?.label)
+            assertEquals(0, alarm?.repeatDays)
+            assertEquals(true, alarm?.enabled)
+            assertEquals(123456L, alarm?.nextTriggerAtMillis)
             val session = upgraded.alarmDao().getSession("keep@123456")
+            assertEquals("keep", session?.alarmId)
+            assertEquals(123456L, session?.scheduledAtMillis)
+            assertEquals("DISMISSED", session?.state)
+            assertEquals(123456L, session?.startedAtMillis)
             assertEquals("", session?.label)
             assertEquals(null, session?.snoozeAtMillis)
+            assertEquals(null, session?.dismissedAtMillis)
+            upgraded.morningGoalDao().saveGoal(MorningGoalEntity("goal", "Walk", 2L))
+            assertEquals("Walk", upgraded.morningGoalDao().getGoal("goal")?.title)
         } finally {
             upgraded.close()
             context.deleteDatabase(name)

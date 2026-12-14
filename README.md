@@ -2,17 +2,20 @@
 
 **Wake Up. Get HYPED. Make It Count.**
 
-An offline-first Android alarm app foundation built with Kotlin, Jetpack Compose and Material 3.
+An offline-first Android alarm app built with Kotlin, Jetpack Compose, Material 3 and Room.
 
-## Phase 1
+## Current features
 
-- Dark futuristic home screen with black, purple and orange colors.
-- Bottom navigation for Home, Alarms, HYPE Zone, Progress and Profile.
-- Responsive content width for phone and larger Android screens.
-- No network permissions, account, advertisements, analytics, background service or real alarm scheduling.
-- No audio assets are bundled in this foundation.
+- Home shows the next enabled alarm, its 12-hour time and date, enabled alarm count and today's goal check-ins.
+- Alarms support create, edit, delete, enable/disable and repeat days, with clear AM/PM display.
+- Goals can be created, checked off for each date and deleted; data is stored in Room on-device.
+- Progress is calculated from saved alarm dismissals and goal check-ins, with week/month activity and recent alarm history. A dismissal does not prove that someone physically woke up.
+- Settings save the default ringtone toggle and snooze duration locally and link to alarm permission controls.
+- Android alarm scheduling, ringing, snoozing, dismissal, reboot/time-change recovery and permission fallbacks remain implemented in the alarm engine.
+- Five-screen navigation and the black, purple and orange HypeWake branding are retained.
+- The app has no account, ads, analytics, outbound calls or network permission. Alarm sound uses the device's default alarm ringtone; no music or voice assets are bundled.
 
-Feature areas beyond the home foundation are navigation placeholders. Alarm behavior, local persistence, audio, reboot recovery and settings will be implemented and tested in later small phases.
+The alarm engine and device-specific delivery still require Android build and physical-device testing, especially exact-alarm access, lock-screen behavior and OEM battery restrictions.
 
 ## Build locally
 

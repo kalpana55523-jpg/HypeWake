@@ -39,4 +39,14 @@ class AlarmTimeCalculatorTest {
         val london = AlarmTimeCalculator.nextTrigger(7, 0, 0, now, ZoneId.of("Europe/London"))
         assertEquals(-5L * 60 * 60 * 1000 - 30L * 60 * 1000, kolkata - london)
     }
+
+    @Test
+    fun storedMidnightNoonAndEveningHoursScheduleAtTheirExact24HourValues() {
+        val now = Instant.parse("2026-12-13T18:00:00Z").toEpochMilli() // Sunday 23:30 local
+        val expected = listOf(0, 12, 19).map { hour ->
+            LocalDate.parse("2026-12-14").atTime(hour, 0).atZone(zone).toInstant().toEpochMilli()
+        }
+        val actual = listOf(0, 12, 19).map { hour -> AlarmTimeCalculator.nextTrigger(hour, 0, 0, now, zone) }
+        assertEquals(expected, actual)
+    }
 }

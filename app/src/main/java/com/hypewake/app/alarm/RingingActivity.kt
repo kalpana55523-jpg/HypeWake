@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import com.hypewake.app.ui.theme.HypeWakeColors
 import com.hypewake.app.ui.theme.HypeWakeTheme
 
@@ -83,6 +84,8 @@ private fun RingingScreen(
     onSnooze: (AlarmSessionEntity) -> Unit,
     onDismiss: (AlarmSessionEntity) -> Unit,
 ) {
+    val context = LocalContext.current
+    val snoozeMinutes = AlarmPreferences.snoozeMinutes(context)
     Surface(color = HypeWakeColors.Background) {
         Column(
             modifier = Modifier.fillMaxSize().padding(28.dp),
@@ -98,7 +101,7 @@ private fun RingingScreen(
                 enabled = session != null,
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = HypeWakeColors.SurfaceRaised),
-            ) { Text("Snooze · 10 min", color = HypeWakeColors.Text, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
+            ) { Text("Snooze · $snoozeMinutes min", color = HypeWakeColors.Text, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
             Spacer(Modifier.height(14.dp))
             Button(
                 onClick = { session?.let(onDismiss) },

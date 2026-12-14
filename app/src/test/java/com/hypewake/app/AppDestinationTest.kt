@@ -8,7 +8,7 @@ class AppDestinationTest {
     @Test
     fun bottomNavigationContainsAllFiveProductAreasInOrder() {
         assertEquals(
-            listOf("Home", "Alarms", "HYPE Zone", "Progress", "Profile"),
+            listOf("Home", "Alarms", "Goals", "Progress", "Profile"),
             AppDestination.entries.map(AppDestination::label),
         )
     }

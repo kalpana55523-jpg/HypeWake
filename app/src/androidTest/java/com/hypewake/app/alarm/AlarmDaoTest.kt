@@ -48,6 +48,31 @@ class AlarmDaoTest {
         assertEquals(null, dao.getAlarm("a1"))
     }
 
+    @Test fun userDismissalIsRecordedButAlarmMutationDoesNotCountAsProgress() = runBlocking {
+        dao.saveAlarm(AlarmEntity("dismissed", 7, 30, "Gym", 0, true, 1234L))
+        dao.saveAlarm(AlarmEntity("disabled", 8, 0, "Work", 0, true, 2345L))
+        dao.insertSessionIfAbsent(AlarmSessionEntity("dismissed@1234", "dismissed", 1234L, "RINGING", 1234L))
+        dao.insertSessionIfAbsent(AlarmSessionEntity("disabled@2345", "disabled", 2345L, "RINGING", 2345L))
+
+        assertEquals(1, dao.dismissSessionByUser("dismissed@1234", 9876L))
+        dao.disableAlarmAndDismissSessions("disabled")
+
+        assertEquals(9876L, dao.getSession("dismissed@1234")?.dismissedAtMillis)
+        assertEquals(null, dao.getSession("disabled@2345")?.dismissedAtMillis)
+    }
+
+    @Test fun morningGoalsAndDailyCheckInsPersistAndCanBeRemoved() = runBlocking {
+        val goals = db.morningGoalDao()
+        goals.saveGoal(MorningGoalEntity("g1", "Stretch", 100L))
+        goals.saveCheckIn(GoalCheckInEntity("g1", "2026-12-14", 200L))
+        assertEquals("Stretch", goals.getGoal("g1")?.title)
+        assertEquals(200L, goals.getCheckIn("g1", "2026-12-14")?.completedAtMillis)
+        goals.deleteCheckIn("g1", "2026-12-14")
+        goals.deleteGoalAndCheckIns("g1")
+        assertEquals(null, goals.getGoal("g1"))
+        assertEquals(null, goals.getCheckIn("g1", "2026-12-14"))
+    }
+
     @Test fun occurrenceRetryRecoversOneExistingSessionWithoutCreatingAnother() = runBlocking {
         val zone = ZoneId.of("Asia/Kolkata")
         val now = Instant.parse("2026-12-14T00:00:00Z").toEpochMilli()

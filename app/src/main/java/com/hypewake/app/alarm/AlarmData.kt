@@ -38,6 +38,23 @@ data class AlarmSessionEntity(
     val startedAtMillis: Long,
     @ColumnInfo(defaultValue = "''") val label: String = "",
     val snoozeAtMillis: Long? = null,
+    /** Set only after the user dismisses the ringing screen; mutations/cancellation are not wake events. */
+    val dismissedAtMillis: Long? = null,
+)
+
+@Entity(tableName = "morning_goals")
+data class MorningGoalEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val createdAtMillis: Long,
+    val active: Boolean = true,
+)
+
+@Entity(tableName = "goal_check_ins", primaryKeys = ["goalId", "dateKey"])
+data class GoalCheckInEntity(
+    val goalId: String,
+    val dateKey: String,
+    val completedAtMillis: Long,
 )
 
 data class OccurrenceClaim(
@@ -72,11 +89,17 @@ interface AlarmDao {
     @Query("SELECT * FROM alarm_sessions WHERE id = :id LIMIT 1")
     suspend fun getSession(id: String): AlarmSessionEntity?
 
+    @Query("SELECT * FROM alarm_sessions WHERE state = 'DISMISSED' AND dismissedAtMillis IS NOT NULL ORDER BY dismissedAtMillis DESC")
+    fun observeUserDismissedHistory(): Flow<List<AlarmSessionEntity>>
+
     @Query("UPDATE alarm_sessions SET state = :next WHERE id = :id AND state = :expected")
     suspend fun transitionSession(id: String, expected: String, next: String): Int
 
     @Query("UPDATE alarm_sessions SET state = 'DISMISSED' WHERE id = :id AND state IN ('RINGING', 'SNOOZED')")
     suspend fun dismissSession(id: String): Int
+
+    @Query("UPDATE alarm_sessions SET state = 'DISMISSED', dismissedAtMillis = :atMillis WHERE id = :id AND state IN ('RINGING', 'SNOOZED')")
+    suspend fun dismissSessionByUser(id: String, atMillis: Long): Int
 
     @Query("SELECT * FROM alarm_sessions WHERE state = 'RINGING' ORDER BY startedAtMillis DESC LIMIT 1")
     suspend fun activeSession(): AlarmSessionEntity?
@@ -186,9 +209,46 @@ interface AlarmDao {
     }
 }
 
-@Database(entities = [AlarmEntity::class, AlarmSessionEntity::class], version = 2, exportSchema = true)
+@Dao
+interface MorningGoalDao {
+    @Query("SELECT * FROM morning_goals WHERE active = 1 ORDER BY createdAtMillis, title")
+    fun observeActiveGoals(): Flow<List<MorningGoalEntity>>
+
+    @Query("SELECT * FROM goal_check_ins ORDER BY dateKey DESC")
+    fun observeCheckIns(): Flow<List<GoalCheckInEntity>>
+
+    @Query("SELECT * FROM morning_goals WHERE id = :goalId LIMIT 1")
+    suspend fun getGoal(goalId: String): MorningGoalEntity?
+
+    @Query("SELECT * FROM goal_check_ins WHERE goalId = :goalId AND dateKey = :dateKey LIMIT 1")
+    suspend fun getCheckIn(goalId: String, dateKey: String): GoalCheckInEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveGoal(goal: MorningGoalEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveCheckIn(checkIn: GoalCheckInEntity)
+
+    @Query("DELETE FROM goal_check_ins WHERE goalId = :goalId AND dateKey = :dateKey")
+    suspend fun deleteCheckIn(goalId: String, dateKey: String)
+
+    @Query("DELETE FROM goal_check_ins WHERE goalId = :goalId")
+    suspend fun deleteCheckInsForGoal(goalId: String)
+
+    @Query("DELETE FROM morning_goals WHERE id = :goalId")
+    suspend fun deleteGoal(goalId: String)
+
+    @Transaction
+    suspend fun deleteGoalAndCheckIns(goalId: String) {
+        deleteCheckInsForGoal(goalId)
+        deleteGoal(goalId)
+    }
+}
+
+@Database(entities = [AlarmEntity::class, AlarmSessionEntity::class, MorningGoalEntity::class, GoalCheckInEntity::class], version = 3, exportSchema = true)
 abstract class HypeWakeDatabase : RoomDatabase() {
     abstract fun alarmDao(): AlarmDao
+    abstract fun morningGoalDao(): MorningGoalDao
 
     companion object {
         @Volatile private var instance: HypeWakeDatabase? = null
@@ -206,11 +266,22 @@ abstract class HypeWakeDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE alarm_sessions ADD COLUMN snoozeAtMillis INTEGER")
             }
         }
-        internal val MIGRATIONS = arrayOf(MIGRATION_1_2)
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE alarm_sessions ADD COLUMN dismissedAtMillis INTEGER")
+                db.execSQL("CREATE TABLE IF NOT EXISTS morning_goals (id TEXT NOT NULL, title TEXT NOT NULL, createdAtMillis INTEGER NOT NULL, active INTEGER NOT NULL, PRIMARY KEY(id))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS goal_check_ins (goalId TEXT NOT NULL, dateKey TEXT NOT NULL, completedAtMillis INTEGER NOT NULL, PRIMARY KEY(goalId, dateKey))")
+            }
+        }
+        internal val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
     }
 }
 
 class AlarmRepository(context: Context) {
     val dao: AlarmDao = HypeWakeDatabase.get(context).alarmDao()
     val alarms: Flow<List<AlarmEntity>> = dao.observeAlarms()
+    val goalDao: MorningGoalDao = HypeWakeDatabase.get(context).morningGoalDao()
+    val goals: Flow<List<MorningGoalEntity>> = goalDao.observeActiveGoals()
+    val checkIns: Flow<List<GoalCheckInEntity>> = goalDao.observeCheckIns()
+    val dismissedHistory: Flow<List<AlarmSessionEntity>> = dao.observeUserDismissedHistory()
 }

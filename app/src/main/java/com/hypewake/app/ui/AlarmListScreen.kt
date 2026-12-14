@@ -214,7 +214,7 @@ private fun AlarmCard(alarm: AlarmEntity, onEdit: () -> Unit, onToggle: (Boolean
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Text(String.format("%02d:%02d", alarm.hour, alarm.minute), color = HypeWakeColors.Text, fontSize = 34.sp, fontWeight = FontWeight.Light)
+                    Text(formatAlarmTime(alarm.hour, alarm.minute), color = HypeWakeColors.Text, fontSize = 34.sp, fontWeight = FontWeight.Light)
                     Text(alarm.label, color = HypeWakeColors.PurpleBright, fontWeight = FontWeight.SemiBold)
                     Text(repeatLabel(alarm.repeatDays), color = HypeWakeColors.TextMuted, fontSize = 12.sp)
                 }
@@ -243,8 +243,8 @@ private fun AlarmEditorDialog(initial: AlarmEntity?, onDismiss: () -> Unit, onSa
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedButton(onClick = {
-                    TimePickerDialog(context, { _, h, m -> hour = h; minute = m }, hour, minute, true).show()
-                }, modifier = Modifier.fillMaxWidth()) { Text("Time  %02d:%02d".format(hour, minute), fontSize = 24.sp) }
+                    TimePickerDialog(context, { _, h, m -> hour = h; minute = m }, hour, minute, false).show()
+                }, modifier = Modifier.fillMaxWidth()) { Text("Time  ${formatAlarmTime(hour, minute)}", fontSize = 24.sp) }
                 OutlinedTextField(value = label, onValueChange = { label = it.take(48) }, label = { Text("Label") }, singleLine = true)
                 Text("Repeat", style = MaterialTheme.typography.labelLarge)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
