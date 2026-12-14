@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class AlarmMigrationTest {
-    @Test fun versionOneAlarmAndSessionDataSurviveMigrationToVersionThree() = runBlocking {
+    @Test fun versionOneAlarmAndSessionDataSurviveMigrationToVersionFour() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "migration-test.db"
         context.deleteDatabase(name)
@@ -42,6 +42,8 @@ class AlarmMigrationTest {
             assertEquals("", session?.label)
             assertEquals(null, session?.snoozeAtMillis)
             assertEquals(null, session?.dismissedAtMillis)
+            assertEquals(AlarmAudioPolicy.VOICE_PENDING, session?.audioStage)
+            assertEquals(null, session?.voiceFinishedAtMillis)
             upgraded.morningGoalDao().saveGoal(MorningGoalEntity("goal", "Walk", 2L))
             assertEquals("Walk", upgraded.morningGoalDao().getGoal("goal")?.title)
         } finally {

@@ -61,6 +61,67 @@ class AlarmDaoTest {
         assertEquals(null, dao.getSession("disabled@2345")?.dismissedAtMillis)
     }
 
+    @Test fun audioStageCompareAndSetPreventsDuplicateVoiceAndDismissalStopsSequence() = runBlocking {
+        dao.saveAlarm(AlarmEntity("audio", 7, 0, "Audio", 0, true, 1234L))
+        val session = AlarmSessionEntity("audio@1234", "audio", 1234L, "RINGING", 1234L)
+        dao.insertSessionIfAbsent(session)
+
+        assertEquals(1, dao.transitionAudioStage(session.id, AlarmAudioPolicy.VOICE_PENDING, AlarmAudioPolicy.VOICE_PLAYING, null))
+        assertEquals(0, dao.transitionAudioStage(session.id, AlarmAudioPolicy.VOICE_PENDING, AlarmAudioPolicy.VOICE_PLAYING, null))
+        assertEquals(1, dao.dismissSessionByUser(session.id, 9999L))
+        val dismissed = dao.getSession(session.id)!!
+        assertEquals(AlarmAudioPolicy.FINISHED, dismissed.audioStage)
+        assertEquals(false, AlarmAudioPolicy.mayStartMusic(dismissed.state, dismissed.audioStage))
+    }
+
+    @Test fun snoozingStopsAudioAndFiringSnoozeStartsAFreshSequence() = runBlocking {
+        val session = AlarmSessionEntity("snooze-audio", "alarm", 1234L, "RINGING", 1234L)
+        dao.insertSessionIfAbsent(session)
+        assertEquals(1, dao.transitionAudioStage(session.id, AlarmAudioPolicy.VOICE_PENDING, AlarmAudioPolicy.VOICE_PLAYING, null))
+        assertEquals(1, dao.markSnoozed(session.id, 300_000L))
+        assertEquals(AlarmAudioPolicy.FINISHED, dao.getSession(session.id)?.audioStage)
+        assertEquals(1, dao.fireSnoozed(session.id))
+        assertEquals(AlarmAudioPolicy.VOICE_PENDING, dao.getSession(session.id)?.audioStage)
+        assertEquals(null, dao.getSession(session.id)?.voiceFinishedAtMillis)
+    }
+
+    @Test fun audioCheckpointSurvivesDatabaseReopenWithoutRepeatingVoice() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "audio-process-recovery-test.db"
+        context.deleteDatabase(name)
+        val firstDb = Room.databaseBuilder(context, HypeWakeDatabase::class.java, name)
+            .addMigrations(*HypeWakeDatabase.MIGRATIONS).build()
+        try {
+            firstDb.alarmDao().saveAlarm(AlarmEntity("recover-audio", 7, 0, "Recover", 0, true, 1234L))
+            firstDb.alarmDao().insertSessionIfAbsent(
+                AlarmSessionEntity(
+                    "recover-audio@1234", "recover-audio", 1234L, "RINGING", 1234L,
+                    audioStage = AlarmAudioPolicy.VOICE_PLAYING,
+                ),
+            )
+        } finally {
+            firstDb.close()
+        }
+
+        val restartedDb = Room.databaseBuilder(context, HypeWakeDatabase::class.java, name)
+            .addMigrations(*HypeWakeDatabase.MIGRATIONS).build()
+        try {
+            val restartedDao = restartedDb.alarmDao()
+            val restored = restartedDao.getSession("recover-audio@1234")!!
+            assertEquals(false, AlarmAudioPolicy.shouldSpeak(restored.audioStage))
+            val checkpoint = AlarmAudioPolicy.recoverInterruptedVoice(restored.audioStage, 5_000L)!!
+            assertEquals(
+                1,
+                restartedDao.transitionAudioStage(restored.id, restored.audioStage, checkpoint.stage, checkpoint.voiceFinishedAtMillis),
+            )
+            assertEquals(AlarmAudioPolicy.MUSIC_WAITING, restartedDao.getSession(restored.id)?.audioStage)
+            assertEquals(10_000L, AlarmAudioPolicy.remainingMusicDelay(5_000L, 5_000L))
+        } finally {
+            restartedDb.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun morningGoalsAndDailyCheckInsPersistAndCanBeRemoved() = runBlocking {
         val goals = db.morningGoalDao()
         goals.saveGoal(MorningGoalEntity("g1", "Stretch", 100L))

@@ -222,9 +222,9 @@ fun ProfileScreen(onManageAlarms: () -> Unit) {
         Card(colors = CardDefaults.cardColors(containerColor = HypeWakeColors.Surface), shape = RoundedCornerShape(20.dp)) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
-                    Text("Alarm ringtone", color = HypeWakeColors.Text, fontWeight = FontWeight.SemiBold)
-                    Text(if (soundEnabled) "Use the device's default alarm sound" else "Alarm ringtone playback is off", color = HypeWakeColors.TextMuted, fontSize = 12.sp)
-                    Text("Applies when the next alarm starts.", color = HypeWakeColors.TextMuted, fontSize = 11.sp)
+                    Text("Fallback alarm ringtone", color = HypeWakeColors.Text, fontWeight = FontWeight.SemiBold)
+                    Text(if (soundEnabled) "Use the device sound if voice or music is unavailable" else "Fallback ringtone is off", color = HypeWakeColors.TextMuted, fontSize = 12.sp)
+                    Text("Motivational voice and your selected music stay separate.", color = HypeWakeColors.TextMuted, fontSize = 11.sp)
                 }
                 Switch(checked = soundEnabled, onCheckedChange = {
                     soundEnabled = it

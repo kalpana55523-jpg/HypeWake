@@ -123,6 +123,7 @@ fun HypeWakeApp(alarmRepository: AlarmRepository) {
                     } else {
                         when (selectedDestination) {
                             AppDestination.ALARMS -> AlarmListScreen(alarmRepository)
+                            AppDestination.HYPE_MUSIC -> HypeMusicScreen()
                             AppDestination.HYPE_ZONE -> GoalsScreen(alarmRepository)
                             AppDestination.PROGRESS -> ProgressScreen(history, checkIns)
                             AppDestination.PROFILE -> ProfileScreen(

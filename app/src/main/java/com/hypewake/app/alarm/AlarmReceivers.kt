@@ -73,6 +73,10 @@ class AlarmActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val appContext = context.applicationContext
         val sessionId = intent.getStringExtra(AlarmScheduler.EXTRA_SESSION_ID) ?: return
+        if (intent.action == AlarmScheduler.ACTION_DISMISS || intent.action == AlarmScheduler.ACTION_SNOOZE) {
+            HypeMusicPreviewPlayer.stop()
+            appContext.stopService(Intent(appContext, AlarmRingingService::class.java))
+        }
         val pending = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {

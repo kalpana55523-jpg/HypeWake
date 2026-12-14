@@ -7,6 +7,7 @@ object AlarmPreferences {
     private const val FILE = "hypewake_alarm_preferences"
     private const val KEY_SOUND_ENABLED = "sound_enabled"
     private const val KEY_SNOOZE_MINUTES = "snooze_minutes"
+    private const val KEY_HYPE_MUSIC_ID = "hype_music_id"
     private val allowedSnoozeMinutes = setOf(5, 10, 15, 20)
 
     fun soundEnabled(context: Context): Boolean = preferences(context).getBoolean(KEY_SOUND_ENABLED, true)
@@ -21,6 +22,15 @@ object AlarmPreferences {
     fun setSnoozeMinutes(context: Context, minutes: Int) {
         require(minutes in allowedSnoozeMinutes)
         preferences(context).edit().putInt(KEY_SNOOZE_MINUTES, minutes).apply()
+    }
+
+    fun selectedHypeMusicId(context: Context): String = preferences(context)
+        .getString(KEY_HYPE_MUSIC_ID, HypeMusicCatalog.DEFAULT_TRACK_ID)
+        ?: HypeMusicCatalog.DEFAULT_TRACK_ID
+
+    fun selectHypeMusic(context: Context, trackId: String) {
+        require(HypeMusicCatalog.find(trackId) != null)
+        preferences(context).edit().putString(KEY_HYPE_MUSIC_ID, trackId).apply()
     }
 
     private fun preferences(context: Context) =

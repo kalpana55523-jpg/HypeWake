@@ -40,6 +40,8 @@ data class AlarmSessionEntity(
     val snoozeAtMillis: Long? = null,
     /** Set only after the user dismisses the ringing screen; mutations/cancellation are not wake events. */
     val dismissedAtMillis: Long? = null,
+    @ColumnInfo(defaultValue = "'VOICE_PENDING'") val audioStage: String = AlarmAudioPolicy.VOICE_PENDING,
+    val voiceFinishedAtMillis: Long? = null,
 )
 
 @Entity(tableName = "morning_goals")
@@ -95,11 +97,14 @@ interface AlarmDao {
     @Query("UPDATE alarm_sessions SET state = :next WHERE id = :id AND state = :expected")
     suspend fun transitionSession(id: String, expected: String, next: String): Int
 
-    @Query("UPDATE alarm_sessions SET state = 'DISMISSED' WHERE id = :id AND state IN ('RINGING', 'SNOOZED')")
+    @Query("UPDATE alarm_sessions SET state = 'DISMISSED', audioStage = 'FINISHED' WHERE id = :id AND state IN ('RINGING', 'SNOOZED')")
     suspend fun dismissSession(id: String): Int
 
-    @Query("UPDATE alarm_sessions SET state = 'DISMISSED', dismissedAtMillis = :atMillis WHERE id = :id AND state IN ('RINGING', 'SNOOZED')")
+    @Query("UPDATE alarm_sessions SET state = 'DISMISSED', dismissedAtMillis = :atMillis, audioStage = 'FINISHED' WHERE id = :id AND state IN ('RINGING', 'SNOOZED')")
     suspend fun dismissSessionByUser(id: String, atMillis: Long): Int
+
+    @Query("UPDATE alarm_sessions SET audioStage = :nextStage, voiceFinishedAtMillis = :voiceFinishedAtMillis WHERE id = :id AND state = 'RINGING' AND audioStage = :expectedStage")
+    suspend fun transitionAudioStage(id: String, expectedStage: String, nextStage: String, voiceFinishedAtMillis: Long?): Int
 
     @Query("SELECT * FROM alarm_sessions WHERE state = 'RINGING' ORDER BY startedAtMillis DESC LIMIT 1")
     suspend fun activeSession(): AlarmSessionEntity?
@@ -125,7 +130,7 @@ interface AlarmDao {
     @Query("SELECT id FROM alarm_sessions WHERE alarmId = :alarmId AND state IN ('RINGING', 'SNOOZED')")
     suspend fun activeSessionIds(alarmId: String): List<String>
 
-    @Query("UPDATE alarm_sessions SET state = 'DISMISSED' WHERE alarmId = :alarmId AND state IN ('RINGING', 'SNOOZED')")
+    @Query("UPDATE alarm_sessions SET state = 'DISMISSED', audioStage = 'FINISHED' WHERE alarmId = :alarmId AND state IN ('RINGING', 'SNOOZED')")
     suspend fun dismissSessionsForAlarm(alarmId: String)
 
     @Query("UPDATE alarms SET enabled = 0, nextTriggerAtMillis = NULL WHERE id = :alarmId")
@@ -134,10 +139,10 @@ interface AlarmDao {
     @Query("DELETE FROM alarm_sessions WHERE state = 'DISMISSED' AND startedAtMillis < :cutoffMillis")
     suspend fun deleteOldDismissedSessions(cutoffMillis: Long): Int
 
-    @Query("UPDATE alarm_sessions SET state = 'SNOOZED', snoozeAtMillis = :atMillis WHERE id = :id AND state = 'RINGING'")
+    @Query("UPDATE alarm_sessions SET state = 'SNOOZED', snoozeAtMillis = :atMillis, audioStage = 'FINISHED' WHERE id = :id AND state = 'RINGING'")
     suspend fun markSnoozed(id: String, atMillis: Long): Int
 
-    @Query("UPDATE alarm_sessions SET state = 'RINGING', snoozeAtMillis = NULL WHERE id = :id AND state = 'SNOOZED'")
+    @Query("UPDATE alarm_sessions SET state = 'RINGING', snoozeAtMillis = NULL, audioStage = 'VOICE_PENDING', voiceFinishedAtMillis = NULL WHERE id = :id AND state = 'SNOOZED'")
     suspend fun fireSnoozed(id: String): Int
 
     @Transaction
@@ -245,7 +250,7 @@ interface MorningGoalDao {
     }
 }
 
-@Database(entities = [AlarmEntity::class, AlarmSessionEntity::class, MorningGoalEntity::class, GoalCheckInEntity::class], version = 3, exportSchema = true)
+@Database(entities = [AlarmEntity::class, AlarmSessionEntity::class, MorningGoalEntity::class, GoalCheckInEntity::class], version = 4, exportSchema = true)
 abstract class HypeWakeDatabase : RoomDatabase() {
     abstract fun alarmDao(): AlarmDao
     abstract fun morningGoalDao(): MorningGoalDao
@@ -273,7 +278,13 @@ abstract class HypeWakeDatabase : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS goal_check_ins (goalId TEXT NOT NULL, dateKey TEXT NOT NULL, completedAtMillis INTEGER NOT NULL, PRIMARY KEY(goalId, dateKey))")
             }
         }
-        internal val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE alarm_sessions ADD COLUMN audioStage TEXT NOT NULL DEFAULT 'VOICE_PENDING'")
+                db.execSQL("ALTER TABLE alarm_sessions ADD COLUMN voiceFinishedAtMillis INTEGER")
+            }
+        }
+        internal val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }
 

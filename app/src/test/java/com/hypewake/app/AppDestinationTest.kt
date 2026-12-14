@@ -6,9 +6,9 @@ import org.junit.Test
 
 class AppDestinationTest {
     @Test
-    fun bottomNavigationContainsAllFiveProductAreasInOrder() {
+    fun bottomNavigationContainsAllProductAreasInOrder() {
         assertEquals(
-            listOf("Home", "Alarms", "Goals", "Progress", "Profile"),
+            listOf("Home", "Alarms", "Hype Music", "Goals", "Progress", "Profile"),
             AppDestination.entries.map(AppDestination::label),
         )
     }

@@ -69,6 +69,8 @@ class RingingActivity : ComponentActivity() {
     }
 
     private fun sendAction(action: String, session: AlarmSessionEntity) {
+        HypeMusicPreviewPlayer.stop()
+        stopService(Intent(this, AlarmRingingService::class.java))
         sendBroadcast(Intent(this, AlarmActionReceiver::class.java).apply {
             this.action = action
             putExtra(AlarmScheduler.EXTRA_SESSION_ID, session.id)
