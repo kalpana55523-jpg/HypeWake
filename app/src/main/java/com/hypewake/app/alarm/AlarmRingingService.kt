@@ -77,7 +77,7 @@ class AlarmRingingService : Service() {
             putExtra(AlarmScheduler.EXTRA_SESSION_ID, sessionId)
             putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
             putExtra("alarm_label", label)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            this.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val screen = PendingIntent.getActivity(
             this, sessionId.hashCode(), activityIntent,
