@@ -1,5 +1,5 @@
 <resources>
-    <style name="Theme.HypeWake" parent="@style/Theme.HypeWake.Base">
+    <style name="Theme.HypeWake" parent="@style/HypeWakeBase">
         <item name="android:windowSplashScreenBackground">@color/hypewake_icon_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_hypewake_mark</item>
     </style>
